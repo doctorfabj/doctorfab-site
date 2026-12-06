@@ -5,6 +5,14 @@ decisions. Hostinger and doctorfab.org already belong to you. The website files
 are being transferred into your GitHub account so you can run everything through
 your own Codex account without relying on the previous owner or an old chat.
 
+## Status Update, December 6, 2026
+
+- The website files are now in your GitHub account (doctorfabj).
+- The site is now managed with Claude through your own GitHub connection. The
+  Claude GitHub App can reach only this project (doctorfab-site).
+- Hostinger is connected with GitHub as doctorfabj, and automatic publishing
+  from `main` is switched on.
+
 ## Your Two Guides
 
 - **[OWNER-GUIDE.md](OWNER-GUIDE.md):** your plain-English guide to accounts,
@@ -15,7 +23,7 @@ your own Codex account without relying on the previous owner or an old chat.
 
 ## Takeover Checklist
 
-1. [ ] Accept the transfer into your GitHub account. Open your own working copy
+1. [x] Accept the transfer into your GitHub account. Open your own working copy
    in Codex and ask it to read both guides before doing anything.
 2. [ ] Test that publishing works from your accounts. Make sure Hostinger uses
    your GitHub login and receives an approved internal-guide-only update to
