@@ -45,8 +45,10 @@ or database to set up for routine content changes.
 
 The Companion sends limited conversation text to Anthropic on the server. It is
 a supportive reflection tool, not a therapist, diagnosis service, or crisis
-service. Contact pathways prepare email; they are not a patient portal, confirmed
-booking, payment system, or automatically maintained mailing list.
+service. Contact pathways prepare email, except Sanctuary Updates, which
+`api/sanctuary-signup.php` emails straight to Dr. Fab (honeypot, validation and
+rate limits; nothing stored but rate-limit counters). None of them is a patient
+portal, confirmed booking, payment system, or automatically maintained mailing list.
 
 ## File Map
 

@@ -29,6 +29,11 @@
   const pathwayNoteLabel = document.querySelector("[data-pathway-note-label]");
   const pathwayStatus = document.querySelector("[data-pathway-status]");
   const pathwayReset = document.querySelector("[data-pathway-reset]");
+  const pathwayReplyLabel = document.querySelector("[data-pathway-reply-label]");
+  const pathwaySubmit = document.querySelector("[data-pathway-submit]");
+  const pathwaySignupNote = document.querySelector("[data-pathway-signup-note]");
+  const pathwayTrap = document.querySelector("[data-pathway-trap]");
+  const SIGNUP_ENDPOINT = "api/sanctuary-signup.php";
   const hasCompanion = Boolean(form && input && messagesEl && counterEl && submitButton);
 
   const CONTACT_EMAIL = "doctorfabj@gmail.com";
@@ -126,9 +131,13 @@
     },
     sanctuary: {
       helper:
-        "A useful Sanctuary note names the tools you want most: grounding, language, caregiver support, or gentle updates.",
+        "Add your name and email to join the Sanctuary list. If you like, name the tools you want most: grounding, language, or caregiver support.",
       label: "Sanctuary Updates",
-      noteLabel: "What Sanctuary support interests you?",
+      noteLabel: "What Sanctuary support interests you? (optional)",
+      replyLabel: "Email",
+      replyPlaceholder: "you@example.com",
+      sendsDirectly: true,
+      submitLabel: "Join the List",
       opening: "Please add me to the Healing Sanctuary updates list.",
       subject: "Doctor Fab Healing Sanctuary updates",
       title: "Join the Sanctuary list.",
@@ -508,6 +517,14 @@ You do not need perfect words to ask for more support. ${supportLine}`;
     if (pathwayTitle) pathwayTitle.textContent = config.title;
     if (pathwayHelper) pathwayHelper.textContent = config.helper;
     if (pathwayNoteLabel) pathwayNoteLabel.textContent = config.noteLabel;
+    if (pathwayReplyLabel) pathwayReplyLabel.textContent = config.replyLabel || "Email or phone";
+    if (pathwayReply) {
+      pathwayReply.type = config.sendsDirectly ? "email" : "text";
+      pathwayReply.placeholder = config.replyPlaceholder || "Best way to reach you";
+    }
+    if (pathwaySubmit) pathwaySubmit.textContent = config.submitLabel || "Prepare Message";
+    if (pathwaySignupNote) pathwaySignupNote.hidden = !config.sendsDirectly;
+    pathwayStatus?.classList.remove("is-success");
 
     if (interest && pathwayNotes) {
       pathwayNotes.value = `I'm interested in the ${interest} Sanctuary track.`;
@@ -527,10 +544,16 @@ You do not need perfect words to ask for more support. ${supportLine}`;
     }
   }
 
+  function pathwayPageHref(type, interest = "") {
+    const params = new URLSearchParams({ path: type });
+    if (interest) params.set("interest", interest);
+    return `index.html?${params.toString()}#pathway`;
+  }
+
   function startPathway(type, interest = "") {
     selectPathway(type, interest);
     if (!pathwaySection) {
-      window.location.href = "index.html#pathway";
+      window.location.href = pathwayPageHref(type, interest);
       return;
     }
 
@@ -672,8 +695,78 @@ Thank you.`,
     });
   });
 
+  async function sendSanctuarySignup() {
+    const name = pathwayName?.value.trim() || "";
+    const email = pathwayReply?.value.trim() || "";
+    const note = pathwayNotes?.value.trim() || "";
+
+    pathwayStatus?.classList.remove("is-success");
+    if (!name) {
+      setPathwayStatus("Please add your name.");
+      pathwayName?.focus();
+      return;
+    }
+    if (!email || (pathwayReply && pathwayReply.validity && !pathwayReply.validity.valid)) {
+      setPathwayStatus("Please check your email address.");
+      pathwayReply?.focus();
+      return;
+    }
+
+    if (pathwaySubmit) {
+      pathwaySubmit.disabled = true;
+      pathwaySubmit.textContent = "Joining...";
+    }
+    setPathwayStatus("Adding you to the Sanctuary list...");
+
+    try {
+      const response = await fetch(SIGNUP_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, note, website: pathwayTrap?.value || "" }),
+      });
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || !data.ok) {
+        const error = new Error(data.error || "");
+        error.isValidation = response.status === 400 || response.status === 429;
+        throw error;
+      }
+
+      const firstName = name.split(/\s+/)[0];
+      let message = `Thank you, ${firstName}. You're on the Sanctuary list, and Dr. Fab will be in touch with gentle updates.`;
+      if (data.crisis || crisisPattern.test(note)) {
+        message +=
+          " If you are in immediate danger or crisis in the United States, please call 911 or call or text 988 now.";
+      }
+      if (pathwayName) pathwayName.value = "";
+      if (pathwayReply) pathwayReply.value = "";
+      if (pathwayNotes) pathwayNotes.value = "";
+      pathwayStatus?.classList.add("is-success");
+      setPathwayStatus(message);
+    } catch (error) {
+      if (error && error.isValidation && error.message) {
+        setPathwayStatus(error.message);
+      } else {
+        // If sending fails, fall back to the prepared email so the sign-up is not lost.
+        openContactDetails(buildPathwayMessage(), "Prepared Doctor Fab message");
+        setPathwayStatus(
+          `We couldn't send that automatically. Your sign-up is ready to email to Dr. Fab at ${CONTACT_EMAIL}.`
+        );
+      }
+    } finally {
+      if (pathwaySubmit) {
+        pathwaySubmit.disabled = false;
+        pathwaySubmit.textContent = pathwayConfig[selectedPathwayType()].submitLabel || "Prepare Message";
+      }
+    }
+  }
+
   pathwayForm?.addEventListener("submit", (event) => {
     event.preventDefault();
+    if (pathwayConfig[selectedPathwayType()].sendsDirectly) {
+      sendSanctuarySignup();
+      return;
+    }
     const details = buildPathwayMessage();
     openContactDetails(details, "Prepared Doctor Fab message");
     setPathwayStatus("Message prepared.");
@@ -767,7 +860,17 @@ ${contactMessageEl.value}`;
   careButtons.forEach((button) => {
     button.setAttribute("aria-pressed", "false");
   });
-  selectPathway("private");
+  // Arriving from another page (for example "Get Sanctuary Updates") opens the
+  // matching doorway instead of always starting on Private Support.
+  const startParams = new URLSearchParams(window.location.search);
+  const startPath = startParams.get("path") || "";
+  if (pathwaySection && pathwayConfig[startPath]) {
+    const knownTracks = ["Grounding Library", "Healing Language", "Caregiver Tools"];
+    const startInterest = startParams.get("interest") || "";
+    selectPathway(startPath, startPath === "sanctuary" && knownTracks.includes(startInterest) ? startInterest : "");
+  } else {
+    selectPathway("private");
+  }
   setPathwayStatus("");
   if (lexiconCards.length) {
     selectLexiconCard(lexiconCards[0]);

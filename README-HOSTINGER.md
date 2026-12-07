@@ -8,7 +8,8 @@ read [AGENTS.md](AGENTS.md); takeover steps are in
 
 The site at https://doctorfab.org/ uses static HTML, CSS, vanilla JavaScript, PDFs,
 images, and audio. Hostinger runs `api/companion.php` for server-side Anthropic
-requests. There is no build step or database. This is a custom-code website,
+requests and `api/sanctuary-signup.php`, which emails Sanctuary list sign-ups to
+Dr. Fab with PHP `mail()`. There is no build step or database. This is a custom-code website,
 not the separate Hostinger Website Builder project. `HOSTINGER-COPY.md` is a
 historical copy kit, not a current deployment procedure.
 
