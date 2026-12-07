@@ -2152,6 +2152,27 @@ h3 {
   background: #fff;
 }
 
+.coaching-spectrum {
+  background: linear-gradient(180deg, var(--shell), #fff);
+  display: grid;
+  justify-items: center;
+}
+
+.coaching-spectrum-figure {
+  margin: 0;
+  max-width: 640px;
+  width: 100%;
+}
+
+.coaching-spectrum-figure img {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  display: block;
+  height: auto;
+  width: 100%;
+}
+
 .coaching-about-layout {
   display: grid;
   gap: 20px;
