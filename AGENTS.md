@@ -57,9 +57,10 @@ automatically maintained mailing list.
 
 | File or folder | Purpose |
 | --- | --- |
-| `index.html` | Homepage, offers, contact pathways, and embedded Companion. |
+| `index.html` | Homepage, offers, and contact pathways. |
 | `autism-parent-coaching.html` | Parent coaching information and email inquiries. |
-| `sanctuary.html` | Standalone Sanctuary and Companion. |
+| `sanctuary.html` | Standalone Sanctuary. |
+| `companion.html` | Standalone Reflection & Grounding Companion. |
 | `resources.html`, `resources/` | Resource directory and individual reading pages. |
 | `lexicon.html`, `lexicon/` | Lexicon directory and longer articles. |
 | `sanctuary-of-plenty.html` | Audio collection; unlisted does not mean access-protected. |
