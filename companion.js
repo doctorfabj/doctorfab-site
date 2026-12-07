@@ -33,7 +33,7 @@
   const pathwaySubmit = document.querySelector("[data-pathway-submit]");
   const pathwaySignupNote = document.querySelector("[data-pathway-signup-note]");
   const pathwayTrap = document.querySelector("[data-pathway-trap]");
-  const SIGNUP_ENDPOINT = "api/sanctuary-signup.php";
+  const PATHWAY_ENDPOINT = "api/contact-form.php";
   const hasCompanion = Boolean(form && input && messagesEl && counterEl && submitButton);
 
   const CONTACT_EMAIL = "doctorfabj@gmail.com";
@@ -128,16 +128,30 @@
       opening: "I'd like to request a consultation for private support.",
       subject: "Doctor Fab consultation inquiry",
       title: "Request a consultation.",
+      formNote:
+        "Your note goes privately to Dr. Fab's email and is not saved on this website. This form is not checked around the clock, so please don't use it for anything urgent. If you or someone else is in danger right now, call 911, or call or text 988.",
+      noteRequired: true,
+      sendingLabel: "Sending...",
+      sendingStatus: "Sending your note to Dr. Fab...",
+      submitLabel: "Send Request",
+      thanks: (first) =>
+        `Thank you, ${first}. Your note is on its way to Dr. Fab, who will reply as soon as possible.`,
     },
     sanctuary: {
       helper:
         "Add your name and email to join the Sanctuary list. If you like, name the tools you want most: grounding, language, or caregiver support.",
       label: "Sanctuary Updates",
       noteLabel: "What Sanctuary support interests you? (optional)",
+      emailOnly: true,
+      formNote:
+        "Your name and email go only to Dr. Fab and are used only for Sanctuary updates. You can ask to be removed at any time.",
       replyLabel: "Email",
       replyPlaceholder: "you@example.com",
-      sendsDirectly: true,
+      sendingLabel: "Joining...",
+      sendingStatus: "Adding you to the Sanctuary list...",
       submitLabel: "Join the List",
+      thanks: (first) =>
+        `Thank you, ${first}. You're on the Sanctuary list, and Dr. Fab will be in touch with gentle updates.`,
       opening: "Please add me to the Healing Sanctuary updates list.",
       subject: "Doctor Fab Healing Sanctuary updates",
       title: "Join the Sanctuary list.",
@@ -150,6 +164,13 @@
       opening: "I'd like to talk about a Doctor Fab workshop or speaking event.",
       subject: "Doctor Fab workshop or speaking inquiry",
       title: "Plan a workshop.",
+      formNote: "Your inquiry goes straight to Dr. Fab's email and is not saved on this website.",
+      noteRequired: true,
+      sendingLabel: "Sending...",
+      sendingStatus: "Sending your inquiry to Dr. Fab...",
+      submitLabel: "Send Inquiry",
+      thanks: (first) =>
+        `Thank you, ${first}. Your workshop inquiry is on its way to Dr. Fab, who will be in touch soon.`,
     },
   };
 
@@ -519,11 +540,14 @@ You do not need perfect words to ask for more support. ${supportLine}`;
     if (pathwayNoteLabel) pathwayNoteLabel.textContent = config.noteLabel;
     if (pathwayReplyLabel) pathwayReplyLabel.textContent = config.replyLabel || "Email or phone";
     if (pathwayReply) {
-      pathwayReply.type = config.sendsDirectly ? "email" : "text";
+      pathwayReply.type = config.emailOnly ? "email" : "text";
       pathwayReply.placeholder = config.replyPlaceholder || "Best way to reach you";
     }
     if (pathwaySubmit) pathwaySubmit.textContent = config.submitLabel || "Prepare Message";
-    if (pathwaySignupNote) pathwaySignupNote.hidden = !config.sendsDirectly;
+    if (pathwaySignupNote) {
+      pathwaySignupNote.textContent = config.formNote || "";
+      pathwaySignupNote.hidden = !config.formNote;
+    }
     pathwayStatus?.classList.remove("is-success");
 
     if (interest && pathwayNotes) {
@@ -695,9 +719,11 @@ Thank you.`,
     });
   });
 
-  async function sendSanctuarySignup() {
+  async function sendPathwayForm() {
+    const type = selectedPathwayType();
+    const config = pathwayConfig[type];
     const name = pathwayName?.value.trim() || "";
-    const email = pathwayReply?.value.trim() || "";
+    const contact = pathwayReply?.value.trim() || "";
     const note = pathwayNotes?.value.trim() || "";
 
     pathwayStatus?.classList.remove("is-success");
@@ -706,23 +732,33 @@ Thank you.`,
       pathwayName?.focus();
       return;
     }
-    if (!email || (pathwayReply && pathwayReply.validity && !pathwayReply.validity.valid)) {
+    if (config.emailOnly && (!contact || (pathwayReply?.validity && !pathwayReply.validity.valid))) {
       setPathwayStatus("Please check your email address.");
       pathwayReply?.focus();
+      return;
+    }
+    if (!contact) {
+      setPathwayStatus("Please add an email address or phone number where Dr. Fab can reach you.");
+      pathwayReply?.focus();
+      return;
+    }
+    if (config.noteRequired && !note) {
+      setPathwayStatus("Please add a sentence or two so Dr. Fab knows how to help.");
+      pathwayNotes?.focus();
       return;
     }
 
     if (pathwaySubmit) {
       pathwaySubmit.disabled = true;
-      pathwaySubmit.textContent = "Joining...";
+      pathwaySubmit.textContent = config.sendingLabel || "Sending...";
     }
-    setPathwayStatus("Adding you to the Sanctuary list...");
+    setPathwayStatus(config.sendingStatus || "Sending...");
 
     try {
-      const response = await fetch(SIGNUP_ENDPOINT, {
+      const response = await fetch(PATHWAY_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, note, website: pathwayTrap?.value || "" }),
+        body: JSON.stringify({ type, name, contact, note, website: pathwayTrap?.value || "" }),
       });
       const data = await response.json().catch(() => ({}));
 
@@ -733,7 +769,7 @@ Thank you.`,
       }
 
       const firstName = name.split(/\s+/)[0];
-      let message = `Thank you, ${firstName}. You're on the Sanctuary list, and Dr. Fab will be in touch with gentle updates.`;
+      let message = config.thanks ? config.thanks(firstName) : "Thank you. Your note is on its way to Dr. Fab.";
       if (data.crisis || crisisPattern.test(note)) {
         message +=
           " If you are in immediate danger or crisis in the United States, please call 911 or call or text 988 now.";
@@ -747,29 +783,23 @@ Thank you.`,
       if (error && error.isValidation && error.message) {
         setPathwayStatus(error.message);
       } else {
-        // If sending fails, fall back to the prepared email so the sign-up is not lost.
+        // If sending fails, fall back to the prepared email so nothing is lost.
         openContactDetails(buildPathwayMessage(), "Prepared Doctor Fab message");
         setPathwayStatus(
-          `We couldn't send that automatically. Your sign-up is ready to email to Dr. Fab at ${CONTACT_EMAIL}.`
+          `We couldn't send that automatically. Your note is ready to email to Dr. Fab at ${CONTACT_EMAIL}.`
         );
       }
     } finally {
       if (pathwaySubmit) {
         pathwaySubmit.disabled = false;
-        pathwaySubmit.textContent = pathwayConfig[selectedPathwayType()].submitLabel || "Prepare Message";
+        pathwaySubmit.textContent = pathwayConfig[selectedPathwayType()].submitLabel || "Send";
       }
     }
   }
 
   pathwayForm?.addEventListener("submit", (event) => {
     event.preventDefault();
-    if (pathwayConfig[selectedPathwayType()].sendsDirectly) {
-      sendSanctuarySignup();
-      return;
-    }
-    const details = buildPathwayMessage();
-    openContactDetails(details, "Prepared Doctor Fab message");
-    setPathwayStatus("Message prepared.");
+    sendPathwayForm();
   });
 
   pathwayReset?.addEventListener("click", () => {

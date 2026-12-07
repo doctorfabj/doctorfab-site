@@ -45,10 +45,13 @@ or database to set up for routine content changes.
 
 The Companion sends limited conversation text to Anthropic on the server. It is
 a supportive reflection tool, not a therapist, diagnosis service, or crisis
-service. Contact pathways prepare email, except Sanctuary Updates, which
-`api/sanctuary-signup.php` emails straight to Dr. Fab (honeypot, validation and
-rate limits; nothing stored but rate-limit counters). None of them is a patient
-portal, confirmed booking, payment system, or automatically maintained mailing list.
+service. The Start Here form's three doorways (Private Support, Sanctuary
+Updates, Workshop Inquiry) are emailed straight to Dr. Fab by
+`api/contact-form.php` (honeypot, validation and rate limits; submissions are
+never stored, only rate-limit counters). `api/sanctuary-signup.php` is a small
+wrapper kept for older pages. If sending fails, the form falls back to preparing
+an email. None of this is a patient portal, confirmed booking, payment system, or
+automatically maintained mailing list.
 
 ## File Map
 
