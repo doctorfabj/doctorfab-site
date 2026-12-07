@@ -821,16 +821,24 @@
                 <input type="text" data-pathway-name autocomplete="name" placeholder="Your name">
               </label>
               <label>
-                <span>Email or phone</span>
+                <span data-pathway-reply-label>Email or phone</span>
                 <input type="text" data-pathway-reply autocomplete="email" placeholder="Best way to reach you">
               </label>
               <label class="pathway-field-wide">
                 <span data-pathway-note-label>What should Dr. Fab know first?</span>
                 <textarea data-pathway-notes rows="5" placeholder="One or two sentences is enough."></textarea>
               </label>
+              <label class="pathway-trap" aria-hidden="true">
+                <span>Leave this field empty</span>
+                <input type="text" name="website" data-pathway-trap tabindex="-1" autocomplete="off">
+              </label>
             </div>
+            <p class="privacy-note pathway-signup-note" data-pathway-signup-note hidden>
+              Your name and email go only to Dr. Fab and are used only for
+              Sanctuary updates. You can ask to be removed at any time.
+            </p>
             <div class="pathway-actions">
-              <button class="button primary" type="submit">Prepare Message</button>
+              <button class="button primary" type="submit" data-pathway-submit>Prepare Message</button>
               <button class="button secondary" type="button" data-pathway-reset>Reset</button>
             </div>
             <p class="pathway-status" data-pathway-status role="status" aria-live="polite"></p>

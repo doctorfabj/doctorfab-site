@@ -1962,6 +1962,22 @@ h3 {
   min-height: 22px;
 }
 
+.pathway-status.is-success {
+  color: var(--ink);
+}
+
+.pathway-signup-note {
+  margin: 14px 0 0;
+}
+
+.pathway-trap {
+  height: 1px;
+  left: -10000px;
+  overflow: hidden;
+  position: absolute;
+  width: 1px;
+}
+
 .contact {
   align-items: center;
   background: var(--shell);
